@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>倒计时 · Countdown</title>
+<style>
+/* ===== CSS Variables ===== */
+:root {
+  --bg: #0f0f0f;
+  --bg-card: #1a1a1a;
+  --bg-input: #252525;
+  --text: #e8e8e8;
+  --text-secondary: #888;
+  --primary: #6c5ce7;
+  --primary-hover: #7d6ff0;
+  --primary-dim: rgba(108, 92, 231, 0.15);
+  --danger: #e74c3c;
+  --success: #2ecc71;
+  --ring-bg: #2a2a2a;
+  --ring-progress: #6c5ce7;
+  --border: #2a2a2a;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --radius: 16px;
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="light"] {
+  --bg: #f5f5f5;
+  --bg-card: #ffffff;
+  --bg-input: #f0f0f0;
+  --text: #1a1a1a;
+  --text-secondary: #999;
+  --primary: #6c5ce7;
+  --primary-hover: #5a4bd1;
+  --primary-dim: rgba(108, 92, 231, 0.08);
+  --ring-bg: #e8e8e8;
+  --ring-progress: #6c5ce7;
+  --border: #e0e0e0;
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+}
+
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background var(--transition), color var(--transition);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* ===== App Container ===== */
+.app {
+  width: 100%;
+  max-width: 480px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+/* ===== Header ===== */
+.header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-left { display: flex; align-items: center; gap: 10px; }
+
+.logo {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+
+.theme-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+}
+.theme-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+.fullscreen-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+}
+.fullscreen-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+.pip-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+}
+.pip-btn:hover { border-color: var(--primary); color: var(--primary); }
+.pip-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* ===== Tabs ===== */
+.tabs {
+  width: 100%;
+  display: flex;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 4px;
+  box-shadow: var(--shadow);
+}
+
+.tab {
+  flex: 1;
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+  color: var(--text-secondary);
+  border: none;
+  background: transparent;
+}
+
+.tab.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ===== Card ===== */
+.card {
+  width: 100%;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  box-shadow: var(--shadow);
+  transition: background var(--transition), box-shadow var(--transition);
+}
+
+/* ===== Progress Ring ===== */
+.ring-container {
+  position: relative;
+  width: 240px;
+  height: 240px;
+}
+
+.ring-svg {
+  transform: rotate(-90deg);
+  width: 100%;
+  height: 100%;
+}
+
+.ring-bg {
+  fill: none;
+  stroke: var(--ring-bg);
+  stroke-width: 8;
+  transition: stroke var(--transition);
+}
+
+.ring-progress {
+  fill: none;
+  stroke: var(--ring-progress);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.15s linear, stroke var(--transition);
+}
+
+.ring-warning {
+  stroke: #f39c12;
+}
+
+.ring-danger {
+  stroke: var(--danger);
+  animation: pulse-ring 1s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ===== Time Display ===== */
+.time-display {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.time-text {
+  font-size: 52px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  color: var(--text);
+  transition: color var(--transition);
+}
+
+.time-text.warning { color: #f39c12; animation: pulse-text 0.5s ease-in-out infinite; }
+.time-text.danger { color: var(--danger); animation: pulse-text 0.5s ease-in-out infinite; }
+
+@keyframes pulse-text {
+  0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 0.6; transform: translate(-50%, -50%) scale(1.05); }
+}
+
+.timer-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== Timer Name Input ===== */
+.timer-name-input {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: center;
+  width: 120px;
+  outline: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all var(--transition);
+}
+.timer-name-input:hover { color: var(--text); }
+.timer-name-input:focus {
+  background: var(--bg-input);
+  color: var(--text);
+  cursor: text;
+}
+
+/* ===== Time Input Row ===== */
+.time-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.time-input-row input {
+  width: 56px;
+  padding: 10px 4px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: all var(--transition);
+}
+
+.time-input-row input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-dim);
+}
+
+.time-input-row span {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ===== Presets ===== */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+}
+
+.preset-btn {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.preset-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-dim);
+}
+
+.preset-btn.active-preset {
+  border-color: var(--primary);
+  background: var(--primary-dim);
+  color: var(--primary);
+}
+
+/* ===== Controls ===== */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.btn {
+  padding: 12px 28px;
+  border-radius: 28px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all var(--transition);
+  letter-spacing: 0.2px;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  min-width: 120px;
+}
+.btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-secondary {
+  background: var(--bg-input);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+.btn-icon {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  font-size: 18px;
+}
+
+/* ===== Pomodoro Info ===== */
+.pomo-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.pomo-count {
+  display: flex;
+  gap: 4px;
+}
+
+.pomo-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--ring-bg);
+  transition: background var(--transition);
+}
+.pomo-dot.done { background: var(--success); }
+.pomo-dot.current { background: var(--primary); }
+
+.pomo-phase {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ===== Stopwatch Laps ===== */
+.laps-container {
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lap-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg-input);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.lap-row .lap-index { color: var(--text-secondary); }
+.lap-row .lap-time { font-weight: 600; }
+.lap-row .lap-best { color: var(--success); font-weight: 600; }
+
+/* ===== Timer Tabs (multi-timer) ===== */
+.timer-tabs {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.timer-tab {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition);
+  position: relative;
+}
+
+.timer-tab.active { background: var(--primary-dim); border-color: var(--primary); color: var(--primary); }
+
+.timer-tab .close-tab {
+  margin-left: 6px;
+  opacity: 0.5;
+  font-size: 10px;
+}
+.timer-tab .close-tab:hover { opacity: 1; color: var(--danger); }
+
+.add-timer-btn {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.add-timer-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+/* ===== Notification Permission ===== */
+.notif-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--transition);
+}
+.notif-hint:hover { color: var(--primary); }
+
+/* ===== Shortcuts Hint ===== */
+.shortcuts-hint {
+  font-size: 11px;
+  color: var(--text-secondary);
+  opacity: 0.6;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.shortcuts-hint kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+/* ===== Fullscreen Overlay ===== */
+.fullscreen-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 1000;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.fullscreen-overlay.active {
+  display: flex;
+}
+
+.fullscreen-overlay .time-text {
+  font-size: 18vw;
+  font-weight: 800;
+  letter-spacing: -2px;
+}
+
+.fullscreen-overlay .timer-label {
+  font-size: 2vw;
+  margin-top: 8px;
+}
+
+.fullscreen-overlay .exit-hint {
+  position: absolute;
+  bottom: 40px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  opacity: 0.5;
+}
+
+/* ===== Notification Toast ===== */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--primary);
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 28px;
+  font-weight: 600;
+  font-size: 14px;
+  z-index: 2000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  box-shadow: 0 8px 32px rgba(108, 92, 231, 0.4);
+}
+.toast.show { opacity: 1; }
+
+/* ===== Responsive ===== */
+@media (max-width: 500px) {
+  .app { padding: 12px; gap: 16px; }
+  .card { padding: 20px 16px; }
+  .ring-container { width: 200px; height: 200px; }
+  .time-text { font-size: 42px; }
+  .time-input-row input { width: 48px; font-size: 16px; padding: 8px 2px; }
+  .btn { padding: 10px 22px; font-size: 14px; }
+  .preset-btn { font-size: 12px; padding: 5px 10px; }
+}
+
+/* ===== Scrollbar ===== */
+.laps-container::-webkit-scrollbar { width: 4px; }
+.laps-container::-webkit-scrollbar-track { background: transparent; }
+.laps-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <span class="logo">⏳ 倒计时</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="fullscreen-btn" id="fsBtn" title="全屏模式 (F)">⛶</button>
+      <button class="pip-btn" id="pipBtn" title="桌面悬浮窗">🖥</button>
+      <button class="theme-btn" id="themeBtn" title="切换主题">🌓</button>
+    </div>
+  </div>
+
+  <!-- Main Tabs -->
+  <div class="tabs" id="mainTabs">
+    <button class="tab active" data-tab="countdown">倒计时</button>
+    <button class="tab" data-tab="pomodoro">番茄钟</button>
+    <button class="tab" data-tab="stopwatch">秒表</button>
+  </div>
+
+  <!-- Card -->
+  <div class="card" id="card">
+    <!-- Dynamic content rendered by JS -->
+  </div>
+
+  <!-- Shortcuts -->
+  <div class="shortcuts-hint">
+    <kbd>Space</kbd> 开始/暂停 &nbsp;
+    <kbd>R</kbd> 重置 &nbsp;
+    <kbd>1-3</kbd> 切换模式 &nbsp;
+    <kbd>F</kbd> 全屏 &nbsp;
+    <kbd>D</kbd> 桌面悬浮
+  </div>
+
+  <span class="notif-hint" id="notifHint">🔔 开启通知提醒</span>
+</div>
+
+<!-- Fullscreen Overlay -->
+<div class="fullscreen-overlay" id="fsOverlay">
+  <div class="time-text" id="fsTime">00:00</div>
+  <div class="timer-label" id="fsLabel"></div>
+  <div class="exit-hint">按 <kbd>F</kbd> 或 <kbd>Esc</kbd> 退出全屏</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Audio Engine =====
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+}
+
+function playBeep(freq = 880, duration = 0.15, type = 'sine') {
+  ensureAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function playAlarm() {
+  ensureAudio();
+  [0, 0.15, 0.3].forEach((delay, i) => {
+    setTimeout(() => playBeep(i % 2 === 0 ? 880 : 660, 0.2, 'square'), delay * 1000);
+  });
+}
+
+// ===== Toast =====
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._timeout);
+  el._timeout = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ===== Notification =====
+function sendNotification(title, body) {
+  if (Notification.permission === 'granted') {
+    new Notification(title, { body, icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⏰</text></svg>' });
+  }
+}
+
+function requestNotification() {
+  if (Notification.permission === 'default') {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') showToast('✅ 通知已开启');
+      updateNotifHint();
+    });
+  } else if (Notification.permission === 'denied') {
+    showToast('⚠️ 通知权限被拒绝，请在浏览器设置中开启');
+  }
+}
+
+function updateNotifHint() {
+  const hint = document.getElementById('notifHint');
+  if (Notification.permission === 'granted') {
+    hint.textContent = '✅ 通知已开启';
+    hint.style.textDecoration = 'none';
+    hint.style.cursor = 'default';
+  } else if (Notification.permission === 'denied') {
+    hint.textContent = '🚫 通知已关闭';
+    hint.style.textDecoration = 'none';
+    hint.style.cursor = 'default';
+  } else {
+    hint.textContent = '🔔 开启通知提醒';
+    hint.style.textDecoration = 'underline';
+    hint.style.cursor = 'pointer';
+  }
+}
+
+document.getElementById('notifHint').addEventListener('click', requestNotification);
+updateNotifHint();
+
+// ===== Timer Engine =====
+function createTimerState(totalMs = 0) {
+  return {
+    id: Date.now(),
+    name: '计时器',
+    totalMs,
+    remainingMs: totalMs,
+    running: false,
+    finished: false,
+    lastTick: null,
+  };
+}
+
+// ===== App State =====
+const STORAGE_KEY = 'countdown_app_state';
+
+function defaultState() {
+  return {
+    theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    activeTab: 'countdown',
+    activeTimerIndex: 0,
+    timers: [
+      { id: Date.now(), name: '计时器 1', totalMs: 5 * 60 * 1000, remainingMs: 5 * 60 * 1000, running: false, finished: false, lastTick: null },
+      { id: Date.now() + 1, name: '计时器 2', totalMs: 10 * 60 * 1000, remainingMs: 10 * 60 * 1000, running: false, finished: false, lastTick: null },
+    ],
+    pomodoro: {
+      workMs: 25 * 60 * 1000,
+      breakMs: 5 * 60 * 1000,
+      longBreakMs: 15 * 60 * 1000,
+      phase: 'work', // 'work' | 'break' | 'longBreak'
+      remainingMs: 25 * 60 * 1000,
+      running: false,
+      finished: false,
+      lastTick: null,
+      sessions: 0, // completed work sessions in current cycle
+    },
+    stopwatch: {
+      elapsedMs: 0,
+      running: false,
+      lastTick: null,
+      laps: [],
+    },
+  };
+}
+
+let state = defaultState();
+
+function saveState() {
+  const toSave = {
+    ...state,
+    // Don't save running/lastTick - always start paused on reload
+    timers: state.timers.map(t => ({ ...t, running: false, lastTick: null, finished: false })),
+    pomodoro: { ...state.pomodoro, running: false, lastTick: null, finished: false },
+    stopwatch: { ...state.stopwatch, running: false, lastTick: null },
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  } catch (e) { /* quota exceeded, ignore */ }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // Merge with defaults so new fields are covered
+      state.theme = saved.theme || 'dark';
+      state.activeTab = saved.activeTab || 'countdown';
+      state.activeTimerIndex = saved.activeTimerIndex || 0;
+      state.timers = saved.timers || defaultState().timers;
+      state.pomodoro = { ...defaultState().pomodoro, ...saved.pomodoro };
+      state.stopwatch = { ...defaultState().stopwatch, ...saved.stopwatch, laps: saved.stopwatch?.laps || [] };
+    }
+  } catch (e) { /* ignore */ }
+}
+
+loadState();
+
+// ===== Theme =====
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+}
+applyTheme();
+
+document.getElementById('themeBtn').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  saveState();
+});
+
+// Listen for system theme changes
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  state.theme = e.matches ? 'dark' : 'light';
+  applyTheme();
+  saveState();
+});
+
+// ===== Fullscreen =====
+const fsOverlay = document.getElementById('fsOverlay');
+const fsTime = document.getElementById('fsTime');
+const fsLabel = document.getElementById('fsLabel');
+
+function updateFullscreen() {
+  if (!fsOverlay.classList.contains('active')) return;
+  if (state.activeTab === 'countdown') {
+    const t = state.timers[state.activeTimerIndex];
+    fsTime.textContent = formatTime(t.remainingMs);
+    fsLabel.textContent = t.name;
+  } else if (state.activeTab === 'pomodoro') {
+    fsTime.textContent = formatTime(state.pomodoro.remainingMs);
+    fsLabel.textContent = pomoPhaseLabel();
+  } else {
+    fsTime.textContent = formatTime(state.stopwatch.elapsedMs);
+    fsLabel.textContent = '秒表';
+  }
+}
+
+function toggleFullscreen() {
+  const active = fsOverlay.classList.toggle('active');
+  if (active) updateFullscreen();
+}
+
+document.getElementById('fsBtn').addEventListener('click', toggleFullscreen);
+
+// ===== Desktop Picture-in-Picture (悬浮窗) =====
+let pipWindow = null;
+
+function getCurrentTimerInfo() {
+  if (state.activeTab === 'countdown') {
+    const t = state.timers[state.activeTimerIndex];
+    if (!t) return { time: '00:00', label: '', progress: 0, warning: false, danger: false };
+    const total = t.totalMs || 1;
+    const pct = Math.max(0, Math.min(1, t.remainingMs / total));
+    const isDanger = t.running && t.remainingMs <= 5000;
+    const isWarning = t.running && t.remainingMs <= 10000 && t.remainingMs > 5000;
+    return { time: formatTime(t.remainingMs), label: t.name, progress: pct, warning: isWarning, danger: isDanger };
+  } else if (state.activeTab === 'pomodoro') {
+    const p = state.pomodoro;
+    const total = (p.phase === 'work' ? p.workMs : p.phase === 'break' ? p.breakMs : p.longBreakMs) || 1;
+    const pct = Math.max(0, Math.min(1, p.remainingMs / total));
+    const isDanger = p.running && p.remainingMs <= 5000;
+    const isWarning = p.running && p.remainingMs <= 10000 && p.remainingMs > 5000;
+    return { time: formatTime(p.remainingMs), label: pomoPhaseLabel(), progress: pct, warning: isWarning, danger: isDanger };
+  } else {
+    const sw = state.stopwatch;
+    return { time: formatTimeMs(sw.elapsedMs), label: '秒表', progress: 1, warning: false, danger: false };
+  }
+}
+
+function buildDesktopHTML(info) {
+  const circumference = 2 * Math.PI * 70;
+  const offset = circumference * (1 - info.progress);
+  const ringClass = info.danger ? 'ring-danger' : info.warning ? 'ring-warning' : '';
+  const timeClass = info.danger ? 'danger' : info.warning ? 'warning' : '';
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f0f0f;
+    color: #e8e8e8;
+    display: flex; align-items: center; justify-content: center;
+    height: 100vh; overflow: hidden; user-select: none;
+    -webkit-app-region: drag;
+  }
+  .pip-container {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .ring-container { position: relative; width: 160px; height: 160px; }
+  .ring-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring-bg { fill: none; stroke: #2a2a2a; stroke-width: 6; }
+  .ring-progress { fill: none; stroke: #6c5ce7; stroke-width: 6; stroke-linecap: round; }
+  .ring-progress.ring-warning { stroke: #f39c12; }
+  .ring-progress.ring-danger { stroke: #e74c3c; animation: pulse-ring 1s ease-in-out infinite; }
+  @keyframes pulse-ring { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+  .time-display {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); text-align: center;
+  }
+  .time-text {
+    font-size: 40px; font-weight: 700; letter-spacing: -1px;
+    font-variant-numeric: tabular-nums; color: #e8e8e8;
+  }
+  .time-text.warning { color: #f39c12; animation: pulse-text 0.5s ease-in-out infinite; }
+  .time-text.danger { color: #e74c3c; animation: pulse-text 0.5s ease-in-out infinite; }
+  @keyframes pulse-text {
+    0%,100% { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    50% { opacity:0.6; transform:translate(-50%,-50%) scale(1.08); }
+  }
+  .timer-label {
+    font-size: 13px; color: #888; margin-top: 4px;
+    max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="pip-container">
+  <div class="ring-container">
+    <svg class="ring-svg" viewBox="0 0 160 160">
+      <circle class="ring-bg" cx="80" cy="80" r="70"/>
+      <circle class="ring-progress ${ringClass}"
+        cx="80" cy="80" r="70"
+        stroke-dasharray="${circumference}"
+        stroke-dashoffset="${offset}"/>
+    </svg>
+    <div class="time-display">
+      <div class="time-text ${timeClass}">${info.time}</div>
+      <div class="timer-label">${info.label}</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>`;
+}
+
+async function openDesktopOverlay() {
+  // Check for Document Picture-in-Picture API
+  if (!('documentPictureInPicture' in window)) {
+    showToast('⚠️ 当前浏览器不支持桌面悬浮窗，请使用 Chrome 111+');
+    return;
+  }
+
+  if (pipWindow) {
+    pipWindow.close();
+    pipWindow = null;
+    updatePipButton();
+    return;
+  }
+
+  try {
+    const info = getCurrentTimerInfo();
+    pipWindow = await documentPictureInPicture.requestWindow({
+      width: 220,
+      height: 240,
+    });
+
+    pipWindow.document.write(buildDesktopHTML(info));
+    pipWindow.document.close();
+
+    pipWindow.addEventListener('pagehide', () => {
+      pipWindow = null;
+      updatePipButton();
+    });
+
+    updatePipButton();
+    showToast('🖥 桌面悬浮窗已开启');
+  } catch (e) {
+    console.error('PiP error:', e);
+    pipWindow = null;
+    updatePipButton();
+    showToast('⚠️ 无法开启悬浮窗');
+  }
+}
+
+function updateDesktopOverlay() {
+  if (!pipWindow) return;
+  try {
+    const info = getCurrentTimerInfo();
+    const doc = pipWindow.document;
+
+    const progress = doc.querySelector('.ring-progress');
+    if (progress) {
+      const circumference = 2 * Math.PI * 70;
+      const offset = circumference * (1 - info.progress);
+      progress.setAttribute('stroke-dashoffset', offset);
+      progress.classList.toggle('ring-warning', info.warning);
+      progress.classList.toggle('ring-danger', info.danger);
+    }
+
+    const timeText = doc.querySelector('.time-text');
+    if (timeText) {
+      timeText.textContent = info.time;
+      timeText.classList.toggle('warning', info.warning);
+      timeText.classList.toggle('danger', info.danger);
+    }
+
+    const label = doc.querySelector('.timer-label');
+    if (label) label.textContent = info.label;
+  } catch (e) { /* PiP window may have been closed */ }
+}
+
+function updatePipButton() {
+  const btn = document.getElementById('pipBtn');
+  if (pipWindow) {
+    btn.classList.add('active');
+    btn.title = '关闭桌面悬浮窗 (D)';
+  } else {
+    btn.classList.remove('active');
+    btn.title = '桌面悬浮窗 (D)';
+  }
+}
+
+document.getElementById('pipBtn').addEventListener('click', openDesktopOverlay);
+
+// ===== Keyboard Shortcuts =====
+document.addEventListener('keydown', e => {
+  // Don't trigger shortcuts when typing in inputs
+  if (e.target.tagName === 'INPUT') return;
+
+  switch (e.key) {
+    case ' ':
+    case 'Spacebar':
+      e.preventDefault();
+      handlePlayPause();
+      break;
+    case 'r':
+    case 'R':
+      handleReset();
+      break;
+    case 'f':
+    case 'F':
+      if (!e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+      break;
+    case 'Escape':
+      if (fsOverlay.classList.contains('active')) {
+        fsOverlay.classList.remove('active');
+      }
+      if (pipWindow) {
+        pipWindow.close();
+        pipWindow = null;
+        updatePipButton();
+      }
+      break;
+    case 'd':
+    case 'D':
+      if (!e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        openDesktopOverlay();
+      }
+      break;
+    case '1': switchTab('countdown'); break;
+    case '2': switchTab('pomodoro'); break;
+    case '3': switchTab('stopwatch'); break;
+  }
+});
+
+// ===== Utility =====
+function formatTime(ms) {
+  if (ms < 0) ms = 0;
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+
+  if (h > 0) {
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function formatTimeMs(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const cs = Math.floor((ms % 1000) / 10);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) {
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+  }
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+
+function totalMsFromInputs(h, m, s) {
+  return (h * 3600 + m * 60 + s) * 1000;
+}
+
+function pomoPhaseLabel() {
+  const p = state.pomodoro;
+  switch (p.phase) {
+    case 'work': return '🍅 专注中';
+    case 'break': return '☕ 短休息';
+    case 'longBreak': return '🌴 长休息';
+    default: return '';
+  }
+}
+
+// ===== Animation Loop =====
+let animFrameId = null;
+
+function tick(now) {
+  animFrameId = requestAnimationFrame(tick);
+
+  if (state.activeTab === 'countdown') {
+    const t = state.timers[state.activeTimerIndex];
+    if (!t || !t.running) return;
+    if (t.lastTick === null) t.lastTick = now;
+    const delta = now - t.lastTick;
+    if (delta < 50) return; // debounce
+    t.remainingMs -= delta;
+    t.lastTick = now;
+    if (t.remainingMs <= 0) {
+      t.remainingMs = 0;
+      t.running = false;
+      t.finished = true;
+      playAlarm();
+      sendNotification('⏰ 时间到！', `${t.name} 倒计时结束`);
+      showToast(`⏰ ${t.name} 时间到！`);
+    }
+    saveState();
+    updateCountdownUI();
+  } else if (state.activeTab === 'pomodoro') {
+    const p = state.pomodoro;
+    if (!p.running) return;
+    if (p.lastTick === null) p.lastTick = now;
+    const delta = now - p.lastTick;
+    if (delta < 50) return;
+    p.remainingMs -= delta;
+    p.lastTick = now;
+    if (p.remainingMs <= 0) {
+      p.remainingMs = 0;
+      p.running = false;
+      p.finished = true;
+      playAlarm();
+      sendNotification('🍅 番茄钟', `${pomoPhaseLabel()} 结束！`);
+      showToast(`${pomoPhaseLabel()} 结束！`);
+      advancePomodoro();
+    }
+    saveState();
+    updatePomodoroUI();
+  } else if (state.activeTab === 'stopwatch') {
+    const sw = state.stopwatch;
+    if (!sw.running) return;
+    if (sw.lastTick === null) sw.lastTick = now;
+    const delta = now - sw.lastTick;
+    if (delta < 30) return;
+    sw.elapsedMs += delta;
+    sw.lastTick = now;
+    saveState();
+    updateStopwatchUI();
+  }
+
+  updateFullscreen();
+  updateDesktopOverlay();
+}
+
+function startAnimation() {
+  if (animFrameId) return;
+  animFrameId = requestAnimationFrame(tick);
+}
+
+// Animation runs continuously once started
+startAnimation();
+
+// ===== Actions =====
+function handlePlayPause() {
+  if (state.activeTab === 'countdown') {
+    const t = state.timers[state.activeTimerIndex];
+    if (!t) return;
+    if (t.finished) {
+      t.remainingMs = t.totalMs;
+      t.finished = false;
+      t.running = true;
+      t.lastTick = null;
+      showToast('🔄 已重置并开始');
+    } else {
+      t.running = !t.running;
+      t.lastTick = null;
+    }
+    saveState();
+    updateCountdownUI();
+  } else if (state.activeTab === 'pomodoro') {
+    const p = state.pomodoro;
+    if (p.finished) {
+      p.remainingMs = p.workMs;
+      p.finished = false;
+      p.phase = 'work';
+      p.sessions = 0;
+      p.running = true;
+      p.lastTick = null;
+      showToast('🔄 已重置并开始');
+    } else {
+      p.running = !p.running;
+      p.lastTick = null;
+    }
+    saveState();
+    updatePomodoroUI();
+  } else if (state.activeTab === 'stopwatch') {
+    const sw = state.stopwatch;
+    sw.running = !sw.running;
+    sw.lastTick = null;
+    saveState();
+    updateStopwatchUI();
+  }
+}
+
+function handleReset() {
+  if (state.activeTab === 'countdown') {
+    const t = state.timers[state.activeTimerIndex];
+    if (!t) return;
+    t.running = false;
+    t.finished = false;
+    t.remainingMs = t.totalMs;
+    t.lastTick = null;
+    saveState();
+    updateCountdownUI();
+    showToast('🔄 已重置');
+  } else if (state.activeTab === 'pomodoro') {
+    const p = state.pomodoro;
+    p.running = false;
+    p.finished = false;
+    p.phase = 'work';
+    p.sessions = 0;
+    p.remainingMs = p.workMs;
+    p.lastTick = null;
+    saveState();
+    updatePomodoroUI();
+    showToast('🔄 已重置');
+  } else if (state.activeTab === 'stopwatch') {
+    const sw = state.stopwatch;
+    sw.running = false;
+    sw.elapsedMs = 0;
+    sw.laps = [];
+    sw.lastTick = null;
+    saveState();
+    updateStopwatchUI();
+    showToast('🔄 已重置');
+  }
+}
+
+function advancePomodoro() {
+  const p = state.pomodoro;
+  if (p.phase === 'work') {
+    p.sessions++;
+    if (p.sessions >= 4) {
+      p.phase = 'longBreak';
+      p.remainingMs = p.longBreakMs;
+    } else {
+      p.phase = 'break';
+      p.remainingMs = p.breakMs;
+    }
+  } else {
+    p.phase = 'work';
+    p.remainingMs = p.workMs;
+    if (p.sessions >= 4) p.sessions = 0;
+  }
+  p.running = true;
+  p.lastTick = null;
+  p.finished = false;
+}
+
+function handleLap() {
+  const sw = state.stopwatch;
+  sw.laps.push({ time: sw.elapsedMs, index: sw.laps.length + 1 });
+  saveState();
+  updateStopwatchUI();
+}
+
+// ===== Tab Switching =====
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('#mainTabs .tab').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === tab);
+  });
+  saveState();
+  renderCard();
+}
+
+document.getElementById('mainTabs').addEventListener('click', e => {
+  if (e.target.classList.contains('tab')) {
+    switchTab(e.target.dataset.tab);
+  }
+});
+
+// ===== Render: Countdown =====
+function renderCountdownRing() {
+  const t = state.timers[state.activeTimerIndex];
+  if (!t) return '';
+  const total = t.totalMs || 1;
+  const pct = Math.max(0, Math.min(1, t.remainingMs / total));
+  const circumference = 2 * Math.PI * 106; // r=106
+  const offset = circumference * (1 - pct);
+  const isWarning = t.running && t.remainingMs <= 10000 && t.remainingMs > 5000;
+  const isDanger = t.running && t.remainingMs <= 5000;
+
+  return `
+    <div class="ring-container">
+      <svg class="ring-svg" viewBox="0 0 240 240">
+        <circle class="ring-bg" cx="120" cy="120" r="106"/>
+        <circle class="ring-progress ${isDanger ? 'ring-danger' : isWarning ? 'ring-warning' : ''}"
+          cx="120" cy="120" r="106"
+          stroke-dasharray="${circumference}"
+          stroke-dashoffset="${offset}"/>
+      </svg>
+      <div class="time-display">
+        <div class="time-text ${isDanger ? 'danger' : isWarning ? 'warning' : ''}">${formatTime(t.remainingMs)}</div>
+        <div class="timer-label">${t.name}</div>
+        <input class="timer-name-input" value="${escapeHtml(t.name)}"
+          data-action="rename-timer" data-index="${state.activeTimerIndex}"
+          placeholder="输入名称" maxlength="20"
+          onclick="event.stopPropagation()">
+      </div>
+    </div>`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderCountdownControls() {
+  const t = state.timers[state.activeTimerIndex];
+  if (!t) return '';
+  const btnLabel = t.running ? '⏸ 暂停' : t.finished ? '🔄 重新开始' : '▶ 开始';
+  return `
+    <button class="btn btn-primary" data-action="playpause">${btnLabel}</button>
+    <button class="btn btn-secondary btn-icon" data-action="reset" title="重置 (R)">↺</button>`;
+}
+
+function updateCountdownUI() {
+  const card = document.getElementById('card');
+  // Only update if countdown tab is active
+  if (state.activeTab !== 'countdown') return;
+  const t = state.timers[state.activeTimerIndex];
+  if (!t) return;
+
+  // Update ring
+  const total = t.totalMs || 1;
+  const pct = Math.max(0, Math.min(1, t.remainingMs / total));
+  const circumference = 2 * Math.PI * 106;
+  const offset = circumference * (1 - pct);
+  const isWarning = t.running && t.remainingMs <= 10000 && t.remainingMs > 5000;
+  const isDanger = t.running && t.remainingMs <= 5000;
+
+  const progress = card.querySelector('.ring-progress');
+  if (progress) {
+    progress.setAttribute('stroke-dashoffset', offset);
+    progress.classList.toggle('ring-warning', isWarning);
+    progress.classList.toggle('ring-danger', isDanger);
+  }
+  const timeText = card.querySelector('.time-text');
+  if (timeText) {
+    timeText.textContent = formatTime(t.remainingMs);
+    timeText.classList.toggle('warning', isWarning);
+    timeText.classList.toggle('danger', isDanger);
+  }
+  const label = card.querySelector('.timer-label');
+  if (label) label.textContent = t.name;
+
+  const btn = card.querySelector('[data-action="playpause"]');
+  if (btn) {
+    btn.textContent = t.running ? '⏸ 暂停' : t.finished ? '🔄 重新开始' : '▶ 开始';
+  }
+}
+
+function renderCountdownCard() {
+  const t = state.timers[state.activeTimerIndex];
+  if (!t) return '';
+
+  return `
+    ${renderCountdownRing()}
+
+    <!-- Timer Tabs -->
+    <div class="timer-tabs">
+      ${state.timers.map((timer, i) => `
+        <button class="timer-tab ${i === state.activeTimerIndex ? 'active' : ''}"
+          data-action="switch-timer" data-index="${i}">
+          ${escapeHtml(timer.name)}
+          ${state.timers.length > 1 ? `<span class="close-tab" data-action="remove-timer" data-index="${i}">&times;</span>` : ''}
+        </button>
+      `).join('')}
+      ${state.timers.length < 5 ? `<button class="add-timer-btn" data-action="add-timer">+ 添加</button>` : ''}
+    </div>
+
+    <!-- Time Input -->
+    <div class="time-input-row">
+      <input type="number" id="inputH" value="${Math.floor(t.totalMs / 3600000)}" min="0" max="99" placeholder="时">
+      <span>时</span>
+      <input type="number" id="inputM" value="${Math.floor((t.totalMs % 3600000) / 60000)}" min="0" max="59" placeholder="分">
+      <span>分</span>
+      <input type="number" id="inputS" value="${Math.floor((t.totalMs % 60000) / 1000)}" min="0" max="59" placeholder="秒">
+      <span>秒</span>
+      <button class="btn btn-secondary" style="padding:8px 16px;font-size:13px;" data-action="apply-time">应用</button>
+    </div>
+
+    <!-- Presets -->
+    <div class="presets">
+      ${[1, 3, 5, 10, 15, 30, 60].map(min => {
+        const ms = min * 60 * 1000;
+        const active = t.totalMs === ms && !t.running && !t.finished ? 'active-preset' : '';
+        return `<button class="preset-btn ${active}" data-action="set-preset" data-ms="${ms}">${min >= 60 ? min/60 + '小时' : min + '分钟'}</button>`;
+      }).join('')}
+      <button class="preset-btn" data-action="set-preset" data-ms="0">自定义</button>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      ${renderCountdownControls()}
+    </div>`;
+}
+
+// ===== Render: Pomodoro =====
+function renderPomodoroCard() {
+  const p = state.pomodoro;
+  const total = (p.phase === 'work' ? p.workMs : p.phase === 'break' ? p.breakMs : p.longBreakMs) || 1;
+  const pct = Math.max(0, Math.min(1, p.remainingMs / total));
+  const circumference = 2 * Math.PI * 106;
+  const offset = circumference * (1 - pct);
+  const isWarning = p.running && p.remainingMs <= 10000 && p.remainingMs > 5000;
+  const isDanger = p.running && p.remainingMs <= 5000;
+
+  const dots = [];
+  for (let i = 0; i < 4; i++) {
+    if (i < p.sessions) dots.push('<span class="pomo-dot done"></span>');
+    else if (i === p.sessions && p.phase !== 'work') dots.push('<span class="pomo-dot done"></span>');
+    else if (i === p.sessions && p.phase === 'work') dots.push('<span class="pomo-dot current"></span>');
+    else dots.push('<span class="pomo-dot"></span>');
+  }
+
+  const btnLabel = p.running ? '⏸ 暂停' : p.finished ? '▶ 下一阶段' : '▶ 开始';
+
+  return `
+    <div class="ring-container">
+      <svg class="ring-svg" viewBox="0 0 240 240">
+        <circle class="ring-bg" cx="120" cy="120" r="106"/>
+        <circle class="ring-progress ${isDanger ? 'ring-danger' : isWarning ? 'ring-warning' : ''}"
+          cx="120" cy="120" r="106"
+          stroke-dasharray="${circumference}"
+          stroke-dashoffset="${offset}"/>
+      </svg>
+      <div class="time-display">
+        <div class="time-text ${isDanger ? 'danger' : isWarning ? 'warning' : ''}">${formatTime(p.remainingMs)}</div>
+        <div class="timer-label">${pomoPhaseLabel()}</div>
+      </div>
+    </div>
+
+    <div class="pomo-info">
+      <span class="pomo-phase">${pomoPhaseLabel()}</span>
+      <span style="color:var(--text-secondary);font-size:12px;">第 ${p.sessions + 1} 个番茄</span>
+    </div>
+    <div class="pomo-count">${dots.join('')}</div>
+
+    <div class="controls">
+      <button class="btn btn-primary" data-action="playpause">${btnLabel}</button>
+      <button class="btn btn-secondary btn-icon" data-action="reset" title="重置 (R)">↺</button>
+    </div>`;
+}
+
+function updatePomodoroUI() {
+  if (state.activeTab !== 'pomodoro') return;
+  const p = state.pomodoro;
+  const card = document.getElementById('card');
+
+  const total = (p.phase === 'work' ? p.workMs : p.phase === 'break' ? p.breakMs : p.longBreakMs) || 1;
+  const pct = Math.max(0, Math.min(1, p.remainingMs / total));
+  const circumference = 2 * Math.PI * 106;
+  const offset = circumference * (1 - pct);
+  const isWarning = p.running && p.remainingMs <= 10000 && p.remainingMs > 5000;
+  const isDanger = p.running && p.remainingMs <= 5000;
+
+  const progress = card.querySelector('.ring-progress');
+  if (progress) {
+    progress.setAttribute('stroke-dashoffset', offset);
+    progress.classList.toggle('ring-warning', isWarning);
+    progress.classList.toggle('ring-danger', isDanger);
+  }
+  const timeText = card.querySelector('.time-text');
+  if (timeText) {
+    timeText.textContent = formatTime(p.remainingMs);
+    timeText.classList.toggle('warning', isWarning);
+    timeText.classList.toggle('danger', isDanger);
+  }
+  const label = card.querySelector('.timer-label');
+  if (label) label.textContent = pomoPhaseLabel();
+  const phase = card.querySelector('.pomo-phase');
+  if (phase) phase.textContent = pomoPhaseLabel();
+
+  const btn = card.querySelector('[data-action="playpause"]');
+  if (btn) {
+    btn.textContent = p.running ? '⏸ 暂停' : p.finished ? '▶ 下一阶段' : '▶ 开始';
+  }
+
+  // Update dots
+  const dotsContainer = card.querySelector('.pomo-count');
+  if (dotsContainer) {
+    const dots = [];
+    for (let i = 0; i < 4; i++) {
+      if (i < p.sessions) dots.push('<span class="pomo-dot done"></span>');
+      else if (i === p.sessions && p.phase !== 'work') dots.push('<span class="pomo-dot done"></span>');
+      else if (i === p.sessions && p.phase === 'work') dots.push('<span class="pomo-dot current"></span>');
+      else dots.push('<span class="pomo-dot"></span>');
+    }
+    dotsContainer.innerHTML = dots.join('');
+  }
+
+  const sessionHint = card.querySelector('.pomo-info span:last-child');
+  if (sessionHint) {
+    sessionHint.textContent = p.phase === 'work' ? `第 ${p.sessions + 1} 个番茄` : `已完成 ${p.sessions} 个番茄`;
+  }
+}
+
+// ===== Render: Stopwatch =====
+function renderStopwatchCard() {
+  const sw = state.stopwatch;
+  const bestLap = sw.laps.length > 0 ? Math.min(...sw.laps.map(l => l.time)) : null;
+
+  const btnLabel = sw.running ? '⏸ 暂停' : sw.elapsedMs > 0 ? '▶ 继续' : '▶ 开始';
+
+  return `
+    <div class="ring-container">
+      <svg class="ring-svg" viewBox="0 0 240 240">
+        <circle class="ring-bg" cx="120" cy="120" r="106"/>
+        <circle class="ring-progress" cx="120" cy="120" r="106"
+          stroke-dasharray="${2 * Math.PI * 106}"
+          stroke-dashoffset="0"/>
+      </svg>
+      <div class="time-display">
+        <div class="time-text">${formatTimeMs(sw.elapsedMs)}</div>
+        <div class="timer-label">秒表</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" data-action="playpause">${btnLabel}</button>
+      ${sw.running ? `<button class="btn btn-secondary" data-action="lap">🏁 计次</button>` : ''}
+      <button class="btn btn-secondary btn-icon" data-action="reset" title="重置 (R)">↺</button>
+    </div>
+
+    ${sw.laps.length > 0 ? `
+      <div class="laps-container">
+        ${sw.laps.slice().reverse().map(lap => `
+          <div class="lap-row">
+            <span class="lap-index">#${lap.index}</span>
+            <span class="lap-time ${bestLap !== null && lap.time === bestLap && sw.laps.length > 1 ? 'lap-best' : ''}">
+              ${formatTimeMs(lap.time)}
+              ${bestLap !== null && lap.time === bestLap && sw.laps.length > 1 ? ' 🏆' : ''}
+            </span>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+  `;
+}
+
+function updateStopwatchUI() {
+  if (state.activeTab !== 'stopwatch') return;
+  const sw = state.stopwatch;
+  const card = document.getElementById('card');
+
+  // In stopwatch mode the ring just stays full - we update the time
+  const timeText = card.querySelector('.time-text');
+  if (timeText) timeText.textContent = formatTimeMs(sw.elapsedMs);
+
+  const btn = card.querySelector('[data-action="playpause"]');
+  if (btn) {
+    btn.textContent = sw.running ? '⏸ 暂停' : sw.elapsedMs > 0 ? '▶ 继续' : '▶ 开始';
+  }
+
+  // Update lap button visibility
+  const controlsDiv = card.querySelector('.controls');
+  const existingLapBtn = controlsDiv.querySelector('[data-action="lap"]');
+  if (sw.running && !existingLapBtn) {
+    const resetBtn = controlsDiv.querySelector('[data-action="reset"]');
+    const lapBtn = document.createElement('button');
+    lapBtn.className = 'btn btn-secondary';
+    lapBtn.dataset.action = 'lap';
+    lapBtn.textContent = '🏁 计次';
+    controlsDiv.insertBefore(lapBtn, resetBtn);
+  } else if (!sw.running && existingLapBtn) {
+    existingLapBtn.remove();
+  }
+
+  // Re-render laps if needed
+  const lapsDiv = card.querySelector('.laps-container');
+  if (sw.laps.length > 0 && !lapsDiv) {
+    // Insert laps container after controls
+    const bestLap = Math.min(...sw.laps.map(l => l.time));
+    const div = document.createElement('div');
+    div.className = 'laps-container';
+    div.innerHTML = sw.laps.slice().reverse().map(lap => `
+      <div class="lap-row">
+        <span class="lap-index">#${lap.index}</span>
+        <span class="lap-time ${lap.time === bestLap && sw.laps.length > 1 ? 'lap-best' : ''}">
+          ${formatTimeMs(lap.time)}
+          ${lap.time === bestLap && sw.laps.length > 1 ? ' 🏆' : ''}
+        </span>
+      </div>
+    `).join('');
+    card.appendChild(div);
+  } else if (sw.laps.length === 0 && lapsDiv) {
+    lapsDiv.remove();
+  } else if (lapsDiv) {
+    const bestLap = Math.min(...sw.laps.map(l => l.time));
+    lapsDiv.innerHTML = sw.laps.slice().reverse().map(lap => `
+      <div class="lap-row">
+        <span class="lap-index">#${lap.index}</span>
+        <span class="lap-time ${lap.time === bestLap && sw.laps.length > 1 ? 'lap-best' : ''}">
+          ${formatTimeMs(lap.time)}
+          ${lap.time === bestLap && sw.laps.length > 1 ? ' 🏆' : ''}
+        </span>
+      </div>
+    `).join('');
+  }
+}
+
+// ===== Card Rendering =====
+function renderCard() {
+  const card = document.getElementById('card');
+  switch (state.activeTab) {
+    case 'countdown':
+      card.innerHTML = renderCountdownCard();
+      break;
+    case 'pomodoro':
+      card.innerHTML = renderPomodoroCard();
+      break;
+    case 'stopwatch':
+      card.innerHTML = renderStopwatchCard();
+      break;
+  }
+}
+
+// ===== Card Event Delegation =====
+document.getElementById('card').addEventListener('click', e => {
+  const action = e.target.dataset.action;
+  if (!action) return;
+
+  switch (action) {
+    case 'playpause':
+      ensureAudio(); // must be in user gesture
+      handlePlayPause();
+      break;
+    case 'reset':
+      handleReset();
+      break;
+    case 'lap':
+      handleLap();
+      break;
+    case 'set-preset': {
+      const ms = parseInt(e.target.dataset.ms);
+      const t = state.timers[state.activeTimerIndex];
+      if (!t) return;
+      if (ms === 0) {
+        // Custom: focus first input
+        document.getElementById('inputM')?.focus();
+        return;
+      }
+      t.totalMs = ms;
+      t.remainingMs = ms;
+      t.running = false;
+      t.finished = false;
+      t.lastTick = null;
+      saveState();
+      renderCard();
+      showToast(`⏱ 已设为 ${ms / 60000} 分钟`);
+      break;
+    }
+    case 'apply-time': {
+      const t = state.timers[state.activeTimerIndex];
+      if (!t) return;
+      const h = parseInt(document.getElementById('inputH')?.value) || 0;
+      const m = parseInt(document.getElementById('inputM')?.value) || 0;
+      const s = parseInt(document.getElementById('inputS')?.value) || 0;
+      const ms = totalMsFromInputs(h, m, s);
+      if (ms <= 0) { showToast('⚠️ 请设置有效时间'); return; }
+      if (ms > 99 * 3600000) { showToast('⚠️ 时间不能超过99小时'); return; }
+      t.totalMs = ms;
+      t.remainingMs = ms;
+      t.running = false;
+      t.finished = false;
+      t.lastTick = null;
+      saveState();
+      renderCard();
+      showToast(`⏱ 已设为 ${formatTime(ms)}`);
+      break;
+    }
+    case 'switch-timer': {
+      state.activeTimerIndex = parseInt(e.target.dataset.index);
+      saveState();
+      renderCard();
+      break;
+    }
+    case 'add-timer': {
+      if (state.timers.length >= 5) return;
+      const newTimer = createTimerState(5 * 60 * 1000);
+      newTimer.name = `计时器 ${state.timers.length + 1}`;
+      state.timers.push(newTimer);
+      state.activeTimerIndex = state.timers.length - 1;
+      saveState();
+      renderCard();
+      break;
+    }
+    case 'remove-timer': {
+      e.stopPropagation();
+      const idx = parseInt(e.target.dataset.index);
+      if (state.timers.length <= 1) return;
+      state.timers.splice(idx, 1);
+      if (state.activeTimerIndex >= state.timers.length) {
+        state.activeTimerIndex = state.timers.length - 1;
+      }
+      saveState();
+      renderCard();
+      break;
+    }
+    case 'rename-timer':
+      // Handled by input focus
+      break;
+  }
+});
+
+// Handle rename via input change
+document.getElementById('card').addEventListener('change', e => {
+  if (e.target.dataset.action === 'rename-timer') {
+    const idx = parseInt(e.target.dataset.index);
+    const newName = e.target.value.trim() || `计时器 ${idx + 1}`;
+    state.timers[idx].name = newName;
+    saveState();
+    updateCountdownUI();
+    // Also update timer tab text
+    const tabs = document.querySelectorAll('.timer-tab');
+    if (tabs[idx]) {
+      const label = tabs[idx].childNodes[0];
+      if (label) label.textContent = newName;
+    }
+    renderCountdownCard(); // full refresh for name consistency
+  }
+});
+
+// Handle input keydown for apply on Enter
+document.getElementById('card').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.closest('.time-input-row')) {
+    e.preventDefault();
+    const btn = document.querySelector('[data-action="apply-time"]');
+    if (btn) btn.click();
+  }
+});
+
+// ===== Initial Render =====
+renderCard();
+
+// Restore active tab visual
+document.querySelectorAll('#mainTabs .tab').forEach(el => {
+  el.classList.toggle('active', el.dataset.tab === state.activeTab);
+});
+
+// ===== Handle page visibility (pause sounds, etc.) =====
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    // Page hidden - rAF will pause naturally
+  }
+});
+
+console.log('⏳ 倒计时应用已就绪');
+console.log('  快捷键: Space=开始/暂停  R=重置  1-3=切换模式  F=全屏  D=桌面悬浮');
+</script>
+</body>
+</html>
